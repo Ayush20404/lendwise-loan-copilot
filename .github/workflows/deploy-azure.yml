@@ -41,9 +41,9 @@ jobs:
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           docker push --platform linux/amd64 "ghcr.io/${GITHUB_REPOSITORY,,}:$GITHUB_SHA"
   deploy:
-    if: inputs.action == 'deploy' && github.event.repository.private == false && github.ref_name == github.event.repository.default_branch
+    if: inputs.action == 'deploy' && github.repository == 'Ayush20404/lendwise-loan-copilot' && github.ref == 'refs/heads/main' && github.event.repository.private == false
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     environment: production
     permissions:
       contents: read
@@ -52,16 +52,24 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 0
+      - name: Only deploy commits from the main branch
+        env:
+          REVISION: ${{ inputs.revision }}
+        run: |
+          [[ "$REVISION" =~ ^[0-9a-f]{40}$ ]]
+          git merge-base --is-ancestor "$REVISION" "$GITHUB_SHA"
+          bash -n deploy/release-f1.sh
       - uses: azure/login@v2
         with:
-          client-id: ${{ vars.AZURE_CLIENT_ID }}
-          tenant-id: ${{ vars.AZURE_TENANT_ID }}
-          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
       - name: Check the spending limit and release to the tagged F1 site
         env:
           REVISION: ${{ inputs.revision }}
-          GROUP_NAME: ${{ vars.AZURE_RESOURCE_GROUP }}
-          APP_NAME: ${{ vars.AZURE_WEB_APP }}
-          STUDENT_SUBSCRIPTION: ${{ vars.AZURE_SUBSCRIPTION_ID }}
-          STUDENT_QUOTA: ${{ vars.AZURE_STUDENT_QUOTA_ID }}
+          GROUP_NAME: rg-lendwise-portfolio
+          APP_NAME: lendwise-ayush20404
+          STUDENT_SUBSCRIPTION: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          STUDENT_QUOTA: AzureForStudents_2018-01-01
         run: bash deploy/release-f1.sh
