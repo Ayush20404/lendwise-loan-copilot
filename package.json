@@ -1,0 +1,34 @@
+{
+  "name": "fintech-loan-copilot",
+  "private": true,
+  "version": "0.1.0",
+  "description": "An evidence-led agentic copilot for SME loan operations",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace=@loan-copilot/api",
+    "dev:web": "npm run dev --workspace=@loan-copilot/web",
+    "dev:api": "npm run dev --workspace=@loan-copilot/api",
+    "build": "npm run build:api && npm run build:web",
+    "build:api": "npm run build --workspace=@loan-copilot/api",
+    "build:web": "npm run build --workspace=@loan-copilot/web",
+    "eval:agent": "node scripts/evaluate-agent.mjs",
+    "db:up": "docker compose up -d postgres",
+    "db:down": "docker compose down",
+    "db:migrate": "npm run db:migrate --workspace=@loan-copilot/api",
+    "db:seed": "npm run db:seed --workspace=@loan-copilot/api",
+    "db:backup": "node scripts/backup-db.mjs",
+    "db:restore": "node scripts/restore-db.mjs"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true
+  },
+  "overrides": {
+    "postcss": "^8.5.35"
+  }
+}

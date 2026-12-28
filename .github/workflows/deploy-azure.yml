@@ -1,0 +1,62 @@
+name: Publish portfolio image or deploy to Azure Free
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        type: choice
+        options: [publish, deploy]
+        required: true
+      revision:
+        description: Full previously published Git commit SHA for deploy or rollback
+        required: false
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: portfolio-release
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: inputs.action == 'publish' && github.event.repository.private == false && github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build the hosted image
+        run: docker build -f deploy/portfolio.Dockerfile --build-arg REVISION="$GITHUB_SHA" -t "ghcr.io/${GITHUB_REPOSITORY,,}:$GITHUB_SHA" .
+      - name: Publish the commit tag to GitHub Container Registry
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "ghcr.io/${GITHUB_REPOSITORY,,}:$GITHUB_SHA"
+  deploy:
+    if: inputs.action == 'deploy' && github.event.repository.private == false && github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Check the spending limit and release to the tagged F1 site
+        env:
+          REVISION: ${{ inputs.revision }}
+          GROUP_NAME: ${{ vars.AZURE_RESOURCE_GROUP }}
+          APP_NAME: ${{ vars.AZURE_WEB_APP }}
+          STUDENT_SUBSCRIPTION: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+          STUDENT_QUOTA: ${{ vars.AZURE_STUDENT_QUOTA_ID }}
+        run: bash deploy/release-f1.sh

@@ -1,0 +1,26 @@
+{
+  "caseId": "LC-2026-001",
+  "scenarios": [
+    {
+      "id": "case-summary",
+      "question": "What is the requested amount and current case status?",
+      "expectedTools": ["get_case_summary"],
+      "expectedAnswerIncludes": ["4,800,000", "needs_review"]
+    },
+    {
+      "id": "policy-snapshot",
+      "question": "Summarize the latest sample policy check and its findings.",
+      "expectedTools": ["get_latest_policy_check"],
+      "expectedAnswerIncludes": ["DEMO-SME-OPS-1.0", "pass"],
+      "requires": "policySnapshot"
+    },
+    {
+      "id": "document-citation",
+      "question": "What is the closing balance?",
+      "expectedTools": ["search_case_evidence"],
+      "expectedAnswerIncludes": ["1,694,000"],
+      "requires": "extractedPdf",
+      "requiresCitation": true
+    }
+  ]
+}

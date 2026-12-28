@@ -1,0 +1,97 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: loan-copilot-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: loan_copilot
+      POSTGRES_USER: loan_copilot
+      POSTGRES_PASSWORD: loan_copilot_dev
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - loan_copilot_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U loan_copilot -d loan_copilot"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://loan_copilot:loan_copilot_dev@postgres:5432/loan_copilot
+      HOST: 0.0.0.0
+      PORT: 4000
+      UPLOAD_DIR: /app/storage/uploads
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3:4b}
+      AZURE_STORAGE_BLOB_URL: ${AZURE_STORAGE_BLOB_URL:-}
+      AZURE_STORAGE_CONTAINER: ${AZURE_STORAGE_CONTAINER:-loan-copilot-documents}
+      AUTH_SESSION_SECRET: ${AUTH_SESSION_SECRET:?Set AUTH_SESSION_SECRET in the local .env file}
+      AUTH_MODE: ${AUTH_MODE:-demo}
+      AUTH_COOKIE_SECURE: ${AUTH_COOKIE_SECURE:-false}
+      LOCAL_DEMO_SEED: "true"
+      DEMO_REVIEWER_USERNAME: ${DEMO_REVIEWER_USERNAME:?Set DEMO_REVIEWER_USERNAME in the local .env file}
+      DEMO_REVIEWER_PASSWORD: ${DEMO_REVIEWER_PASSWORD:?Set DEMO_REVIEWER_PASSWORD in the local .env file}
+      DEMO_AUDITOR_USERNAME: ${DEMO_AUDITOR_USERNAME:?Set DEMO_AUDITOR_USERNAME in the local .env file}
+      DEMO_AUDITOR_PASSWORD: ${DEMO_AUDITOR_PASSWORD:?Set DEMO_AUDITOR_PASSWORD in the local .env file}
+    ports:
+      - "127.0.0.1:${API_HOST_PORT:-4000}:4000"
+    volumes:
+      - loan_copilot_uploads:/app/storage/uploads
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/health/ready').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      HOSTNAME: 0.0.0.0
+      PORT: 3000
+      LOAN_API_BASE_URL: http://api:4000
+      NEXT_TELEMETRY_DISABLED: 1
+      AUTH_COOKIE_SECURE: ${AUTH_COOKIE_SECURE:-false}
+      AUTH_MODE: ${AUTH_MODE:-demo}
+      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:3000}
+      AUTH_SESSION_SECRET: ${AUTH_SESSION_SECRET:?Set AUTH_SESSION_SECRET in the local .env file}
+      OIDC_ISSUER_URL: ${OIDC_ISSUER_URL:-}
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-}
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
+      OIDC_REDIRECT_URI: ${OIDC_REDIRECT_URI:-}
+      OIDC_LOGOUT_REDIRECT_URI: ${OIDC_LOGOUT_REDIRECT_URI:-}
+      OIDC_SCOPE: ${OIDC_SCOPE:-openid profile email}
+      OIDC_ROLE_CLAIM: ${OIDC_ROLE_CLAIM:-roles}
+      OIDC_REVIEWER_ROLE: ${OIDC_REVIEWER_ROLE:-reviewer}
+      OIDC_AUDITOR_ROLE: ${OIDC_AUDITOR_ROLE:-auditor}
+      OIDC_STATE_SECRET: ${OIDC_STATE_SECRET:-}
+    ports:
+      - "127.0.0.1:${WEB_HOST_PORT:-3000}:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/login').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+volumes:
+  loan_copilot_postgres_data:
+  loan_copilot_uploads:

@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: github.event.repository.private == false
+    name: Build and validate local deployment images
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      AUTH_SESSION_SECRET: ci-validation-secret-at-least-32-bytes-long
+      DEMO_REVIEWER_USERNAME: ci-reviewer
+      DEMO_REVIEWER_PASSWORD: ci-only-not-used
+      DEMO_AUDITOR_USERNAME: ci-auditor
+      DEMO_AUDITOR_PASSWORD: ci-only-not-used
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Build API and web application
+        run: npm run build
+
+      - name: Validate Docker Compose configuration
+        run: docker compose config --quiet
+
+      - name: Build production API and web images
+        run: docker compose build
+
+      - name: Build the portfolio container
+        run: docker build -f deploy/portfolio.Dockerfile -t loan-portfolio:ci .
