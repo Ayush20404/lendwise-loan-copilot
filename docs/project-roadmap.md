@@ -1,11 +1,27 @@
 # Project roadmap and completion audit
 
-**Launch update** — The table below is a historical effort estimate. Its contributions add up to 90%. Live launch requires a verified host, database, working sign-in for both roles and a release check. The [free hosting profile](azure-deployment.md) supersedes the metered Container Apps design. No live release is claimed here.
+## Live portfolio release
+
+[Open Lendwise](https://lendwise-ayush20404.azurewebsites.net/login) · [Release and recovery guide](azure-deployment.md)
+
+Azure App Service Linux F1 in Central India serves the web app over HTTPS. Fastify runs privately inside the same container. Neon Free stores the synthetic cases, document bytes and extracted evidence. Auth0 enforces role assignments. Hosted answers use read-only tools. Qwen generation runs in the local edition.
+
+| Launch check | Observed result on release `dbca360` |
+| --- | --- |
+| Hosting | GitHub Actions published the container. Azure reported Free F1. The readiness endpoint returned HTTP 200 and the expected revision. |
+| Sign-in | An unassigned Google identity was refused, then reached the dashboard after assignment. Reviewer and auditor login and logout worked. |
+| Reviewer | Created Northstar Components Ltd, recorded the activity, attached a synthetic PDF and extracted text from both pages. The policy result changed from missing information to pass. |
+| Evidence | The assistant reported INR 1,694,000 and linked page 1. The auditor found “invoice” on both pages, could inspect the trace and saw a read-only notice on the new case page. |
+| Access | Signed-out writes returned 401. Cross-origin writes returned 403. Both temporary test users were signed out and their roles removed. |
+
+This remains a student portfolio with synthetic data. Remaining work includes a hosted restore exercise, broader automated evaluations, a recorded demo and operational controls before considering regulated data.
+
+## Historical implementation estimate before launch
 
 **Audit date:** 2026-12-28  
 **Overall estimate:** about **90% of the agreed implementation roadmap is represented in code and local deployment artifacts; about 10% remains**.
 
-The percentage is an effort-weighted estimate of implementation work, not a code-line count or a production-readiness score. Each phase has a weight; its contribution is `phase weight × estimated completion`. It includes implementation of deployable adapters/workflows, but does not count cloud or Auth0 activation as complete. **No hosted deployment has occurred and the system is not ready for real financial data.**
+The original estimate used phase weight × estimated completion. The table records the pre-launch assessment. Use the verified release checks above for current deployment status.
 
 ## Milestone status
 
@@ -30,19 +46,19 @@ The percentage is an effort-weighted estimate of implementation work, not a code
 - Versioned sample review checks persist snapshots; they organize evidence and do not make lending decisions.
 - The Ollama-backed assistant routes read-only case tools, saves traces, and cites source pages. Its three-scenario evaluation baseline passes tool, key-fact, and citation checks and measures latency; the CPU-only local Qwen3 case-summary request took about 67 seconds.
 - Reviewer notes, information requests, and escalations are recorded. Requests/escalations create follow-up tasks; completion is audited transactionally.
-- Demo signed sessions and Auth0-compatible OIDC Authorization Code + PKCE protect the API/dashboard paths. Reviewers can make workflow changes; auditors receive read-only API access. OIDC activation still requires provider configuration.
+- Demo signed sessions and hosted Auth0 OIDC Authorization Code + PKCE protect the API and dashboard. Reviewers can make workflow changes. Auditors receive read-only API access.
 - The main dashboard aggregates open tasks across cases.
 - The auditor UI hides reviewer-only operations; the API independently denies those requests. Both Next.js and Fastify add baseline security headers.
 - PostgreSQL migrations use an advisory lock across replicas; demo data seeding is disabled in production/OIDC mode.
 - Local PostgreSQL custom-format backup/restore scripts and an architecture/operations runbook are available; dump files remain outside Git.
-- CI builds the API/web images. A protected manual GitHub Actions workflow builds commit-tagged images in ACR and updates pre-created Container Apps.
+- CI builds the API, web and portfolio images. GitHub Actions publishes a commit-tagged portfolio image to GHCR. Azure runs this image on F1.
 
 ## Delivery sequence from here
 
 1. **Full-stack containerization** — API, web, and PostgreSQL services, health-based startup, persistent local uploads, OCR runtime, and local Ollama host routing. Implemented; local container images should be rebuilt from the current source.
 2. **Evaluation and observability** — a three-scenario synthetic baseline checks tools/facts/citations and reports latency/errors. Broader coverage, hosted metrics/alerts, and CI evaluation remain.
-3. **Continuous integration and security basics** — CI compiles and builds production images; API request-rate protections, demo/OIDC authentication paths, role enforcement, headers, migration serialization, and backups are implemented. Remote CI, dependency/security review, distributed rate limits, and CSP remain.
-4. **Deployment and portfolio** — Azure target architecture and manual deployment workflow are documented/implemented. Actual cloud resource creation and deployment, Auth0 tenant activation, production monitoring/rollback, and a polished walkthrough remain blocked on account/provider setup and owner operation.
+3. **Continuous integration and security basics** — Remote CI ran on GitHub. Dependency review, distributed rate limits and CSP remain.
+4. **Deployment and portfolio** — Verify each deployment using the release guide. Practice rollback after the second release, exercise recovery against a disposable database, and record a walkthrough.
 
 OCR and multi-agent orchestration are conditional extensions, not mandatory just to increase feature count. Add them only after the current core has measurable behavior and clear operational value.
 
@@ -51,4 +67,4 @@ OCR and multi-agent orchestration are conditional extensions, not mandatory just
 - All records are synthetic; no real customer data or lender policy is used.
 - The system organizes evidence and workflow. A human remains responsible for lending decisions.
 - Docker packaging is local deployment practice; it does not make the app production-ready.
-- No Auth0 or Azure account is connected, so production identity and hosted deployment have not been exercised. The project remains unsuitable for public exposure or real customer data.
+- The hosted URL is public. Case access requires an assigned role. Keep real documents and financial data out of both editions.

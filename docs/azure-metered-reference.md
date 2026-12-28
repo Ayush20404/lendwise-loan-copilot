@@ -30,5 +30,5 @@ The API image runs database migrations and the seed command on startup. Migratio
 
 ## Current boundary
 
-The repository includes local OIDC support, Azure Blob managed-identity support, image builds, and this manual deploy workflow. No Azure subscription, Auth0 tenant/client, GitHub OIDC federation, hosted URL, production secret set, or live cloud deployment has been configured. Do not enter real customer information into the current demo.
+The metered stack in this reference is inactive. See the [F1 deployment](azure-deployment.md) for the live student portfolio. Use synthetic records only.
 

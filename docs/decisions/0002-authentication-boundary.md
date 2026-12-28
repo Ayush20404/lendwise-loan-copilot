@@ -40,7 +40,7 @@ Use two roles:
 
 The web app now has a provider-neutral OpenID Connect Authorization Code flow using PKCE S256, one-time state and nonce checks, HTTPS issuer discovery, encrypted short-lived browser transaction state, and RP-initiated logout when the provider advertises an end-session endpoint. The client secret remains server-side. The web BFF maps an allowlisted provider role claim to `reviewer` or `auditor`, then issues the same short-lived HMAC session format that the API verifies. Local password login is disabled when `AUTH_MODE=oidc`.
 
-Auth0 is the selected provider for this project. It still needs a tenant, a Regular Web Application/client, HTTPS callback and logout URLs for the hosted app, the client secret, and an Auth0 Action that adds an explicit role claim. Store these settings in hosted secret storage. Enable secure cookies and HTTPS before setting `AUTH_MODE=oidc` in a hosted environment. The local `.env.example` documents the variables; no Auth0 tenant or credential has been created in this workspace.
+The Azure profile uses an Auth0 Regular Web Application with an HTTPS callback, exact logout URL, secure cookies and a Post Login Action that adds the role claim. Client credentials are held in private app settings. See the [deployment guide](../azure-deployment.md).
 
 ## Consequences and limits
 
@@ -57,7 +57,7 @@ Auth0 is the selected provider for this project. It still needs a tenant, a Regu
 3. Forward the session through every server-rendered data request and Next.js API proxy. **Implemented.**
 4. Enforce reviewer-only mutations in Fastify and derive audit actors from the session. **Implemented.**
 5. Verify the reviewer and auditor session paths, protected API behavior, cookie forwarding, and role-denied writes. **Implemented and verified locally.**
-6. Add generic OIDC Authorization Code + PKCE support, claim-to-role mapping, secure temporary transaction cookies, and provider logout. **Implemented; requires Auth0 tenant configuration before activation.**
+6. Add OIDC Authorization Code + PKCE, claim mapping, secure transaction cookies and provider logout. **Verified on Azure with Auth0.**
 
 ## Interview explanation
 

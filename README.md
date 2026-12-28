@@ -4,6 +4,10 @@ An evidence-led assistant for SME loan operations. It helps organize application
 
 ## Project status
 
+[Open the hosted portfolio](https://lendwise-ayush20404.azurewebsites.net/login) · [Release checks](docs/azure-deployment.md) · [Container image](https://github.com/users/Ayush20404/packages/container/package/lendwise-loan-copilot)
+
+Use **Continue with organization sign-in** and an assigned Auth0 identity. Visitors without a role cannot read cases. The first request after idle time can take a minute on the free plan. Use synthetic data only.
+
 The local edition uses Next.js, Fastify, PostgreSQL and Ollama. Reviewers can create a case, upload a synthetic statement, extract text with OCR, search by source page, run sample policy checks and record follow-ups. Auditors get read-only access.
 
 The [student hosting profile](docs/azure-deployment.md) uses a single container with Auth0 and PostgreSQL. The hosted assistant retrieves case facts, policy snapshots and cited excerpts without a paid model. Run the local edition for generative answers with Qwen.
@@ -12,7 +16,7 @@ For milestone scope, completion estimate, and the remaining implementation seque
 
 Run the local agent baseline evaluator with `npm run eval:agent`. It checks expected tools, document citation presence, and response latency against the running API. See [agent evaluation](docs/agent-evaluation.md) for prerequisites, skips, and report options.
 
-## Planned workspace
+## Workspace
 
 - `apps/web` — Next.js reviewer application
 - `apps/api` — Node.js REST API
@@ -27,7 +31,7 @@ Use synthetic data only. Keep evidence traceable to its source. Consequential le
 
 The dashboard and API require a signed session. The local reviewer can read and update the demo workflow; the auditor is read-only. Credentials and the signing secret live in `.env`, which is ignored by Git. On first setup, copy `.env.example` to `.env`, replace all password and signing-secret placeholders, and keep these credentials private. Node can generate a session secret with `node -p "require('node:crypto').randomBytes(48).toString('base64url')"`.
 
-The web app stores the signed session in an `HttpOnly`, `SameSite=Strict` cookie. The API verifies the signature and role on each request. Local Compose ports bind to loopback. Production mode supports OIDC Authorization Code + PKCE and Auth0 is the selected provider; provider tenant configuration is still required. OIDC delegates MFA and account recovery to the configured provider. Local demo accounts remain available only in `AUTH_MODE=demo`.
+The local web app uses an `HttpOnly`, `SameSite=Strict` session cookie. Hosted sign-in uses Auth0 Authorization Code + PKCE with secure `SameSite=Lax` cookies for the cross-site callback. The API verifies the signature and role on each protected request. Local Compose ports bind to loopback. Demo accounts are available only in `AUTH_MODE=demo`.
 
 The auditor role can read case evidence, prior agent traces, and review activity. Reviewer-only writes—including document upload/extraction, sample checks, new assistant runs, activity entries, and task completion—are denied by the API and hidden in the case UI. Baseline security headers are set by both the web app and API. See [system architecture](docs/architecture.md) and [local operations](docs/local-operations.md) for request flows, security boundaries, backup, and restore steps.
 
@@ -101,4 +105,4 @@ Reviewers can append a note, an information request, or an escalation to a case 
 
 Install Ollama for Windows from [Ollama's official download page](https://ollama.com/download/windows), then open a new terminal and run `ollama pull qwen3:4b`. Leave the Ollama app/service running while using the assistant. Optional settings are `OLLAMA_BASE_URL` and `OLLAMA_MODEL` in `.env`; defaults are `http://127.0.0.1:11434` and `qwen3:4b`.
 
-For Auth0 configuration and Azure hosted deployment prerequisites, see the [Azure deployment plan](docs/azure-deployment.md). It is a manual, account-gated deployment path; no cloud resources are created by this repository until an authorized owner provisions them and runs the protected workflow.
+For the live Azure F1 configuration, release verification and recovery steps, see the [deployment guide](docs/azure-deployment.md).

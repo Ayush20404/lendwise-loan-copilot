@@ -7,8 +7,10 @@ flowchart LR
   Browser[Reviewer or auditor browser] -->|HTTP-only session cookie| Web[Next.js web app]
   Web -->|Bearer session token| API[Fastify REST API]
   API -->|SQL and migrations| DB[(PostgreSQL)]
-  API -->|Private local adapter| Files[(Upload volume or Azure Blob)]
-  API -->|Local model request| Ollama[Ollama on developer host]
+  Web <-->|Hosted sign-in| ID[Auth0]
+  API -->|Hosted document bytes| DB
+  API -->|Local files| Files[(Upload volume)]
+  API -->|Local edition only| Ollama[Ollama on developer host]
   API -->|page-linked search| DB
   API -->|case activity and agent trace| DB
 ```
@@ -23,14 +25,14 @@ The browser talks to Next.js only. In local demo mode, Next.js stores the signed
 2. The browser sends its session cookie to Next.js.
 3. A server component or route handler forwards the signed token as `Authorization: Bearer ...` to Fastify.
 4. Fastify verifies the HMAC signature and expiry, then the repository queries PostgreSQL.
-5. The response returns through Next.js. Upload bytes are served through a case-scoped API route from the configured private storage adapter: local volume for laptop demo or Azure Blob with managed identity when configured.
+5. The response returns through Next.js. A case-scoped API route serves uploaded bytes from a local volume in Compose or PostgreSQL on F1. Azure Blob is an unused optional adapter.
 
 ### Ask the case assistant
 
 1. The reviewer submits a question to the web route handler.
 2. Fastify verifies reviewer role and validates question size.
 3. A deterministic router selects a read-only tool; the API validates the tool arguments and scopes reads to the current case.
-4. PostgreSQL full-text search returns page-linked excerpts. The local Qwen3 model receives those verified results and may ask for more tools within the configured call limit.
+4. PostgreSQL full-text search returns page-linked excerpts. The hosted app formats these tool results directly. In local mode Qwen3 can request more tools within the configured call limit.
 5. The API saves the question, answer, tools, and source references as an agent run. The UI shows the trace and source pages.
 
 Uploaded text is untrusted evidence. Tool outputs do not authorize the model to change a case or make a lending decision. Reviewer actions and system-generated follow-ups are stored separately in the audit/activity tables.
@@ -38,12 +40,12 @@ Uploaded text is untrusted evidence. Tool outputs do not authorize the model to 
 ## Boundaries and failure behavior
 
 - PostgreSQL is the durable source of truth for cases, extracted page text, policy snapshots, agent runs, activity, and tasks.
-- Uploaded files are in a separate Docker volume. Database backups do not include that volume; copy it separately if a complete restore is needed.
+- Local uploads require a separate volume backup. The hosted PostgreSQL database includes uploaded bytes, so treat its backups as private documents.
 - The model is a replaceable adapter behind the agent service. Ollama is local and may be slow or unavailable; REST routes return a service error rather than making up evidence.
 - There is no asynchronous job broker yet. Text extraction and model work run in API requests with size, rate, and time limits.
 - OCR uses Tesseract/Poppler in the API container and is page/time bounded. OCR text remains fallible and must be compared with the source page.
-- OIDC and Azure Blob adapters compile and are wired for configuration, but have not been activated against an Auth0 tenant or Azure subscription. The deploy workflow updates pre-created Container Apps; it does not provision the environment.
-- This is a local synthetic-data demo. Compose, local sessions, and the security headers do not establish production compliance or production readiness.
+- The hosted app exposes only Next.js on Azure App Service F1. Fastify listens on loopback. The web process receives Auth0 settings and the API process receives the database connection.
+- Both editions are limited to synthetic demonstrations. Real lending use requires a separate security, privacy and operational review.
 
 ## Glossary
 
