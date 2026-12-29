@@ -1,74 +1,31 @@
-# Project roadmap and completion audit
+# Lendwise portfolio release checklist
 
-## Live portfolio release
+[Walkthrough](https://lendwise-ayush20404.azurewebsites.net/demo) · [Release guide](azure-deployment.md) · [CV notes](portfolio.md) · [Learning path](learning-roadmap.md)
 
-[Open Lendwise](https://lendwise-ayush20404.azurewebsites.net/login) · [Release and recovery guide](azure-deployment.md)
+This checklist tracks the seven original project areas for a student portfolio using fictional data. The earlier weighted estimate was a planning aid. Each row now links to code, a test or a demonstration. Commercial controls are tracked separately below.
 
-Azure App Service Linux F1 in Central India serves the web app over HTTPS. Fastify runs privately inside the same container. Neon Free stores the synthetic cases, document bytes and extracted evidence. Auth0 enforces role assignments. Hosted answers use read-only tools. Qwen generation runs in the local edition.
+| Area | Delivered for the portfolio | Evidence |
+| --- | --- | --- |
+| 1. Foundations | Git history, npm workspaces, TypeScript, architecture and guided exercises | [Architecture](architecture.md) and [lessons](learning-roadmap.md) |
+| 2. REST and case domain | Authenticated case intake and lookup, validation, role enforcement and API limits | [API reference](api.md) and [routes](../apps/api/src/server.ts) |
+| 3. Persistence | PostgreSQL migrations, sample cases, transactional audit writes, document storage and tested recovery | [Repository](../apps/api/src/loan-cases/repository.ts) and [runbook](local-operations.md) |
+| 4. Reviewer experience | Next.js dashboard, case pages, document upload, bounded OCR, highlighted search and cited sources | [Case workspace](../apps/web/src/app/cases) |
+| 5. Agent and policy | Versioned rules, four scoped read-only tools, local Qwen3, balance checks, draft review memo, source traces and fallback behavior | [Agent](../apps/api/src/agent/reviewAgent.ts) and [evaluation](agent-evaluation.md) |
+| 6. Review and automation | Auth0 OIDC with PKCE, reviewer and auditor roles, notes, escalations, follow-up queue and audited completion | [Identity](../deploy/auth0/post-login.js) and [tests](../scripts/portfolio-check.mjs) |
+| 7. Delivery and presentation | Docker, remote CI, GHCR, Azure F1, signed-out checks, rollback simulation, API metrics, public recorded replay and CV guide | [CI](https://github.com/Ayush20404/lendwise-loan-copilot/actions/runs/52470779671) and [deployments](https://github.com/Ayush20404/lendwise-loan-copilot/actions/workflows/deploy-azure.yml) |
 
-| Launch check | Observed result on release `dbca360` |
-| --- | --- |
-| Hosting | GitHub Actions published the container. Azure reported Free F1. The readiness endpoint returned HTTP 200 and the expected revision. |
-| Sign-in | An unassigned Google identity was refused, then reached the dashboard after assignment. Reviewer and auditor login and logout worked. |
-| Reviewer | Created Northstar Components Ltd, recorded the activity, attached a synthetic PDF and extracted text from both pages. The policy result changed from missing information to pass. |
-| Evidence | The assistant reported INR 1,694,000 and linked page 1. The auditor found “invoice” on both pages, could inspect the trace and saw a read-only notice on the new case page. |
-| Access | Signed-out writes returned 401. Cross-origin writes returned 403. Both temporary test users were signed out and their roles removed. |
+## Verification record
 
-### Deployment follow-up on 29 December 2026
+- **Live release.** [Image publication](https://github.com/Ayush20404/lendwise-loan-copilot/actions/runs/52470937301) and [Azure deployment](https://github.com/Ayush20404/lendwise-loan-copilot/actions/runs/52533044600) succeeded for `f6ed3ad`. All ten HTTP checks passed against that exact revision. The public replay returned 200, protected pages redirected to sign-in, and unauthorized and cross-origin case submissions returned 401 and 403 respectively.
 
-The interrupted rollout resumed with the original site and database intact. The GitHub `production` environment permits only the `main` branch. A dedicated managed identity uses GitHub OIDC for releases, separate from the Auth0 sign-in used by people. [Run 4](https://github.com/Ayush20404/lendwise-loan-copilot/actions/runs/52466315949) updated Azure to `37d5960`. App Service still reported Free F1. All eight signed-out HTTP checks passed against that exact revision. The original interactive results above belong to the first release.
+- **Hosted identity.** On the initial release, an unassigned identity was refused. A user assigned the reviewer role could enter the workspace. Both temporary roles were tested, signed out and removed. The reviewer created a case and extracted a two-page statement. The auditor could read evidence and traces. The policy changed from missing information to pass.
+- **Agent and CI.** Revision `f6ed3ad` passed 15 deterministic scenarios on GitHub plus API, storage, role and telemetry assertions. Six simulated release cases covered spending protection and rollback. The runtime dependency audit reported zero known vulnerabilities at that run.
+- **Local model.** The extended suite passed all 16 scenarios. Qwen3 answered the case-fields question directly in 86.6 seconds in the final run. Other trials exposed a rejected model answer and a timeout under load. See [evaluation limits](agent-evaluation.md).
+- **Recovery.** CI restored 41 rows across eight tables into a disposable database. The extended local run restored 42 rows including the extra model trace. Both compared the statement bytes. A one-hour Neon Free branch restored the hosted database to an earlier timestamp on 29 December 2026. Neon's schema comparison reported no differences from production. A browser connection error prevented independent row-count checks on that copy. Production was left intact.
+- **Monitoring.** Open API health from the signed-in dashboard to inspect latency, server errors, denied requests and rate limits. Alerts are displayed in the application. No background polling or paid monitoring service is configured.
 
-This remains a student portfolio with synthetic data. Remaining work includes a hosted restore exercise, broader automated evaluations, a recorded demo and operational controls before considering regulated data.
+## Limits before use with real customer data
 
-## Historical implementation estimate before launch
+The portfolio is a demonstration of a single-tenant workflow. The underlying demo checks are fictional. Approval, decline and eligibility decisions remain outside the assistant.
 
-**Audit date:** 2026-12-28  
-**Overall estimate:** about **90% of the agreed implementation roadmap is represented in code and local deployment artifacts; about 10% remains**.
-
-The original estimate used phase weight × estimated completion. The table records the pre-launch assessment. Use the verified release checks above for current deployment status.
-
-## Milestone status
-
-| Phase | Weight | Completion | Contribution | Current evidence | Main remaining work |
-| --- | ---: | ---: | ---: | --- | --- |
-| 1. Workspace and foundations | 5% | 80% | 4% | Git repository, npm workspaces, strict TypeScript API, architecture, glossary, and interview prompts | Practice clean commits/reviews and complete the learning artifacts |
-| 2. REST API and case domain | 10% | 98% | 9.8% | Versioned endpoints, case creation with audit event, rate limits, signed-session verification, role-guarded writes, and API security headers | Pagination, edit lifecycle, and broader contract validation |
-| 3. PostgreSQL and data model | 10% | 100% | 10% | Docker PostgreSQL, repeatable migrations, replica-safe migration lock, demo seed guard, pool, case/document/policy/agent/audit/task tables, and backup/restore scripts | Cloud database provisioning, monitoring, and restore exercise |
-| 4. Reviewer UI and documents | 20% | 92% | 18.4% | Next.js dashboard, case creation, document intake, PDF/image OCR, page-linked evidence search, policy/activity UI, role-aware controls, and browser security headers | Durable background jobs, malware scanning, retention/lifecycle controls, and larger-file review |
-| 5. Policy, retrieval, and agentic AI | 20% | 80% | 16% | Versioned sample checks, PostgreSQL retrieval, Ollama Qwen3, validated read-only tools, source trace, and a three-scenario tool/fact/citation baseline | More diverse evaluation cases, answer-quality calibration, and durable job handling for long runs |
-| 6. Human review and automation | 15% | 92% | 13.8% | Signed reviewer/auditor sessions, Auth0-compatible OIDC + PKCE, role-claim allowlist, API-enforced writes, audit identity, follow-up tasks, and role-aware UI | Configure/verify a real Auth0 tenant, MFA/account lifecycle, notification adapter, SLA settings, and shared session/rate-limit state |
-| 7. Delivery, evaluation, and portfolio | 20% | 90% | 18% | Full-stack Compose, health checks, CI image build, manual Azure deployment workflow, managed-identity Blob adapter, backup/restore, architecture and runbook docs | Provision Azure, run protected deployment/remote CI, configure monitoring and rollback, automate evaluation, and record portfolio walkthrough |
-| **Total** | **100%** |  | **90%** |  | **10%** |
-
-## Implemented product slices
-
-- Synthetic SME cases are served by a Node.js/Fastify REST API backed by PostgreSQL.
-- The Next.js reviewer dashboard shows cases and case detail.
-- Case creation is reviewer-only and records a `case_created` audit activity in the same database transaction.
-- Case-scoped document upload/download, selectable PDF text extraction, bounded OCR for scans/images, and page-linked PostgreSQL evidence search work in the local container setup.
-- Document storage has a local-volume implementation and an Azure Blob implementation using managed identity when configured.
-- Versioned sample review checks persist snapshots; they organize evidence and do not make lending decisions.
-- The Ollama-backed assistant routes read-only case tools, saves traces, and cites source pages. Its three-scenario evaluation baseline passes tool, key-fact, and citation checks and measures latency; the CPU-only local Qwen3 case-summary request took about 67 seconds.
-- Reviewer notes, information requests, and escalations are recorded. Requests/escalations create follow-up tasks; completion is audited transactionally.
-- Demo signed sessions and hosted Auth0 OIDC Authorization Code + PKCE protect the API and dashboard. Reviewers can make workflow changes. Auditors receive read-only API access.
-- The main dashboard aggregates open tasks across cases.
-- The auditor UI hides reviewer-only operations; the API independently denies those requests. Both Next.js and Fastify add baseline security headers.
-- PostgreSQL migrations use an advisory lock across replicas; demo data seeding is disabled in production/OIDC mode.
-- Local PostgreSQL custom-format backup/restore scripts and an architecture/operations runbook are available; dump files remain outside Git.
-- CI builds the API, web and portfolio images. GitHub Actions publishes a commit-tagged portfolio image to GHCR. Azure runs this image on F1.
-
-## Delivery sequence from here
-
-1. **Full-stack containerization** — API, web, and PostgreSQL services, health-based startup, persistent local uploads, OCR runtime, and local Ollama host routing. Implemented; local container images should be rebuilt from the current source.
-2. **Evaluation and observability** — a three-scenario synthetic baseline checks tools/facts/citations and reports latency/errors. Broader coverage, hosted metrics/alerts, and CI evaluation remain.
-3. **Continuous integration and security basics** — Remote CI ran on GitHub. Dependency review, distributed rate limits and CSP remain.
-4. **Deployment and portfolio** — Verify each deployment using the release guide. Practice rollback after the second release, exercise recovery against a disposable database, and record a walkthrough.
-
-OCR and multi-agent orchestration are conditional extensions, not mandatory just to increase feature count. Add them only after the current core has measurable behavior and clear operational value.
-
-## Scope boundaries
-
-- All records are synthetic; no real customer data or lender policy is used.
-- The system organizes evidence and workflow. A human remains responsible for lending decisions.
-- Docker packaging is local deployment practice; it does not make the app production-ready.
-- The hosted URL is public. Case access requires an assigned role. Keep real documents and financial data out of both editions.
+A commercial implementation would need a separate requirements and risk review. Open engineering areas include pagination and case editing, durable jobs for OCR and model work, malware scanning, retention rules, distributed session and rate-limit controls, MFA and identity lifecycle policy, external notifications, configurable service targets and independent recovery validation on production infrastructure. Those capabilities are outside this free student deployment. See [security notes](ci-security.md).

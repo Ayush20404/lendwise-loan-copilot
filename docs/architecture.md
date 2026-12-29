@@ -37,6 +37,12 @@ The browser talks to Next.js only. In local demo mode, Next.js stores the signed
 
 Uploaded text is untrusted evidence. Tool outputs do not authorize the model to change a case or make a lending decision. Reviewer actions and system-generated follow-ups are stored separately in the audit/activity tables.
 
+### Evidence checks and recovery
+
+A balance request reads up to two matching pages and requires a labeled INR figure. Ambiguous or conflicting results ask the reviewer to inspect the evidence. The memo uses case fields, the latest policy snapshot and statement references. When local generation misses requested case fields or fails the output checks, a labeled case-record fallback can supply the verified amount and status. Unreachable models can still produce a service error.
+
+The public replay uses a checked-in synthetic recording. CI reproduces the workflow and compares the content. The authenticated `/operations` page reads aggregate metrics over the last 500 API requests. The last 20 drive warnings for 5xx responses, throttling and p95 latency of at least five seconds. Restarting resets this window.
+
 ## Boundaries and failure behavior
 
 - PostgreSQL is the durable source of truth for cases, extracted page text, policy snapshots, agent runs, activity, and tasks.

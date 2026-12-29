@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 330" role="img" aria-labelledby="title desc">
+  <title id="title">Lendwise evidence review example</title>
+  <desc id="desc">The assistant finds the closing balance on page one of a synthetic bank statement, checks the supporting source and leaves the decision to a human.</desc>
+  <rect width="1040" height="330" rx="20" fill="#0c3739"/>
+  <g font-family="Segoe UI, DejaVu Sans, sans-serif">
+    <g fill="#9fe7d6" font-size="14" font-weight="700" letter-spacing="2">
+      <text x="44" y="53">LENDWISE  /  CASE REVIEW</text>
+      <text x="44" y="226">SOURCE  •  PAGE 1</text>
+    </g>
+    <g fill="#fff">
+      <text x="44" y="111" font-size="26" font-weight="600">What is the closing balance?</text>
+      <text x="44" y="179" font-size="50" font-weight="700">₹16,94,000</text>
+      <text x="44" y="257" font-size="16">synthetic-business-bank-statement.pdf</text>
+      <text x="44" y="293" font-size="14" fill="#acd5cf">Northstar Components Ltd   /   Fictional training case</text>
+    </g>
+    <rect x="538" y="30" width="468" height="270" rx="14" fill="#f6fbf9"/>
+    <path d="M581 110 V246" stroke="#93c6bc" stroke-width="2"/>
+    <g fill="#0c6d66"><circle cx="581" cy="110" r="7"/><circle cx="581" cy="178" r="7"/><circle cx="581" cy="246" r="7"/></g>
+    <g font-size="17" font-weight="700" fill="#153239">
+      <text x="574" y="70" fill="#0c6d66" font-size="13" letter-spacing="2">EVIDENCE TRACE</text>
+      <text x="605" y="113">Search the case</text>
+      <text x="605" y="181">Check both pages</text>
+      <text x="605" y="249">Draft a memo for review</text>
+    </g>
+    <g fill="#3c595d" font-size="14">
+      <text x="605" y="136">Two pages mention the closing balance.</text>
+      <text x="605" y="204">Only page 1 gives the amount.</text>
+      <text x="605" y="272">A human verifies the evidence.</text>
+    </g>
+  </g>
+</svg>

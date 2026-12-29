@@ -1,14 +1,16 @@
 # Learning roadmap
 
-1. Git and TypeScript workspace basics — initialized
-2. REST API and case-management domain — first read endpoint implemented
-3. PostgreSQL and data modeling — schema, repeatable migrations, seed path, and running Docker database implemented
-4. Reviewer UI and evidence handling — case detail, local upload, page-linked PDF extraction, OCR for scanned PDFs/images, and optional Azure Blob storage adapter implemented
-5. Policy checks, retrieval, and agent tool calls — page-linked lexical evidence search, saved versioned demo review checks, and local-model tool orchestration implemented
-6. Human review, audit trail, and workflow automation — reviewer activity log, task automation, and cross-case open-task queue implemented; external notifications and role-based queues remain later work
-7. Docker, deployment, evaluation, and portfolio presentation — full-stack Compose implementation, local authenticated sessions, three-scenario agent evaluation baseline, security headers, CI image build, backup/restore, and a protected manual Azure deployment workflow are implemented. Actual hosted deployment, remote CI execution, automated CI evaluation, and a polished portfolio walkthrough remain.
+Use these seven lessons with the running application. For each one, predict the outcome, run the experiment, inspect the result and explain it without reading the code.
 
-See [project-roadmap.md](./project-roadmap.md) for the implementation audit, weighted progress estimate, and remaining sequence.
+1. **Git and npm workspaces.** Follow a commit from a local diff to its GitHub Actions run. Identify which package owns each script.
+2. **REST and TypeScript.** Trace a request from the dashboard through a Next.js handler to Fastify. Compare signed-out, auditor and reviewer requests.
+3. **PostgreSQL.** Follow a case insert and its audit record through one transaction. Explain the migration lock and run the disposable restore drill.
+4. **Evidence.** Upload the sample once. Compare the original page with its extracted text. Explain when OCR is needed.
+5. **Retrieval and tools.** Search for invoice, then ask for the closing balance. Explain the difference between retrieving pages and checking an amount. Compare Qwen with tools-only mode.
+6. **Automation.** Request more information. Trace the resulting task to completion and explain how a repeat request avoids duplicating the completion event.
+7. **Delivery.** Inspect the release workflow, spending guard, rollback test and API health screen. Present the [case walkthrough](portfolio.md).
+
+See the [implementation audit](project-roadmap.md) for release evidence and the remaining limitations.
 
 At each stage, explain the concept, implement a small slice, and write down the design tradeoffs and an interview-ready explanation.
 
@@ -19,7 +21,7 @@ At each stage, explain the concept, implement a small slice, and write down the 
 - Response envelope: `data` contains records; `meta` contains total count and response time.
 - The API uses an explicit response schema and TypeScript types so the contract is inspectable.
 - The web server fetches the API at request time, then derives dashboard counts from the returned records.
-- The initial list endpoint used in-memory synthetic cases; the current endpoint reads synthetic seed data from PostgreSQL. Pagination and authentication remain later milestones.
+- The initial list endpoint used in-memory synthetic cases; the current endpoint reads synthetic seed data from PostgreSQL. The API verifies the signed session before reading cases. The list is currently unpaginated.
 
 ## PostgreSQL slice notes
 
@@ -48,7 +50,7 @@ At each stage, explain the concept, implement a small slice, and write down the 
 - A GIN index over `to_tsvector('simple', extracted_text)` supports page-level search without an external search service.
 - Search is scoped to one loan case, validates query length, and limits results to 20.
 - Each result carries the source document ID, original filename, page number, and PostgreSQL-generated excerpt. The UI uses React text rendering and safe mark parsing, not raw HTML insertion.
-- This is a retrieval primitive for a future agent tool. It does not assess creditworthiness or create a loan decision.
+- The assistant uses this retrieval operation through `search_case_evidence`. It does not assess creditworthiness or create a loan decision.
 
 ## Policy review slice notes
 
@@ -68,5 +70,5 @@ At each stage, explain the concept, implement a small slice, and write down the 
 - The operations dashboard fetches all open tasks ordered by due date and links them back to the case activity section. The queue is a live database query; it does not require a separate synchronization job.
 - Events are append-only through this interface. No action changes lending status or represents a credit decision.
 - Due-date rules are synthetic demo timing. There is no email/SMS provider, background scheduler, or real SLA policy in this slice.
-- The visible actor identity comes from a signed reviewer session; auditors are read-only. OIDC + PKCE is implemented with Auth0 claim mapping, but tenant activation and multi-tenant authorization remain outside the local demo.
+- The visible actor identity comes from a signed reviewer session; auditors are read-only. Hosted OIDC uses Auth0 and PKCE with a single tenant.
 - Interview explanation: the event is a record of a human workflow action, persisted separately from case state so the history remains inspectable without implying that an AI or note changed the application outcome.

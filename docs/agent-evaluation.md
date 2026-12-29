@@ -1,4 +1,22 @@
-# Local agent evaluation
+# Agent evaluation and recovery
+
+## Isolated release suite
+
+Start Docker and install locked dependencies with `npm ci`. Run `npm run check:portfolio`. The suite starts a PostgreSQL 17 container on a random loopback port, uses temporary accounts and applies migrations twice. It ignores the caller's database URL.
+
+| Group | Deterministic scenarios |
+| --- | --- |
+| Case and policy | Case summary, absent snapshot, incomplete snapshot, saved pass |
+| Evidence | Missing document, isolation across cases, absent fact, opening balance, closing balance, too many matching pages, conflicting amounts |
+| Assistant behavior | Decision request, ambiguous question, draft memo, fabricated amount from a stub model |
+
+Assertions cover tool order, required facts, abstention and comparison of cited amounts with source text. Most tests invoke the agent service directly. One answer is checked through the authenticated HTTP route. The suite also checks roles, alerts and task idempotency. Saved replay content must exactly match the synthetic workflow.
+
+The final step creates a custom-format PostgreSQL dump and restores it into a separate empty database. It compares every public table row as JSON and checks the PDF bytes independently. This covers the hosted storage layout. Local Docker upload files need a separate volume backup.
+
+Use `npm run check:portfolio -- --ollama --report` to add a sixteenth scenario through the local Ollama service with `qwen3:4b`. The ignored report at `eval/last-run.json` distinguishes generation from the case record fallback. A fallback verifies the application result while revealing a model limitation. The p95 combines different tasks and cannot predict customer traffic or general model accuracy.
+
+## Baseline on an existing case
 
 The `eval/agent-suite.json` file defines a small, repeatable baseline for the local case-review agent. Each runnable scenario calls the same REST endpoint used by the dashboard and checks that the answer is present, required read-only tools ran, and document answers cite a returned filename and page.
 

@@ -4,10 +4,10 @@
 
 The [reviewer portal](https://lendwise-ayush20404.azurewebsites.net/login) runs in Central India on Azure App Service Linux Free F1. GitHub Actions published [the first release](https://github.com/Ayush20404/lendwise-loan-copilot/commit/dbca3609a6d1e663b29ed8fcd1f08f8e7802c663) to GHCR. The initial deployment used an Azure Resource Manager template through the Azure portal. Later releases use [the manual GitHub workflow](https://github.com/Ayush20404/lendwise-loan-copilot/actions/workflows/deploy-azure.yml).
 
-The [image build](https://github.com/Ayush20404/lendwise-loan-copilot/actions/runs/52465776434) and [federated deployment](https://github.com/Ayush20404/lendwise-loan-copilot/actions/runs/52466315949) published and verified revision `37d5960`. From the project root, check that deployment with Node.js 22 or later. Omit the revision argument to check whichever build is live.
+The [first federated deployment](https://github.com/Ayush20404/lendwise-loan-copilot/actions/runs/52466315949) verified revision `37d5960`. Use Node.js 22 or later to check the current release, including the public replay and the protected API health dashboard. Append `-- FULL_DEPLOYED_SHA` to check a specific release.
 
 ```powershell
-node scripts/verify-portfolio.mjs 37d5960b21340092f003244ecd19e6a3319708f6
+npm run verify:live
 ```
 
 The script checks API and database readiness, issuer discovery, the login page, redirects, PKCE and transaction cookie flags. It sends two empty case requests to verify rejection of signed-out and cross-origin writes. It never signs in. Test role access separately. Avoid scheduled polling on free plans.
