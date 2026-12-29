@@ -14,6 +14,10 @@ Azure App Service Linux F1 in Central India serves the web app over HTTPS. Fasti
 | Evidence | The assistant reported INR 1,694,000 and linked page 1. The auditor found “invoice” on both pages, could inspect the trace and saw a read-only notice on the new case page. |
 | Access | Signed-out writes returned 401. Cross-origin writes returned 403. Both temporary test users were signed out and their roles removed. |
 
+### Deployment follow-up on 29 December 2026
+
+The interrupted rollout resumed with the original site and database intact. The GitHub `production` environment permits only the `main` branch. A dedicated managed identity uses GitHub OIDC for releases, separate from the Auth0 sign-in used by people. [Run 4](https://github.com/Ayush20404/lendwise-loan-copilot/actions/runs/52466315949) updated Azure to `37d5960`. App Service still reported Free F1. All eight signed-out HTTP checks passed against that exact revision. The original interactive results above belong to the first release.
+
 This remains a student portfolio with synthetic data. Remaining work includes a hosted restore exercise, broader automated evaluations, a recorded demo and operational controls before considering regulated data.
 
 ## Historical implementation estimate before launch

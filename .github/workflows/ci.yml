@@ -37,6 +37,9 @@ jobs:
       - name: Install locked dependencies
         run: npm ci
 
+      - name: Check F1 spending guards and rollback without Azure credentials
+        run: bash scripts/test-release-f1.sh
+
       - name: Build API and web application
         run: npm run build
 
