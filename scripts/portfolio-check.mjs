@@ -7,6 +7,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import pg from "pg";
+import { createServer } from "node:http";
+import { once } from "node:events";
 
 const docker = (...args) => execFileSync("docker", args, {encoding:"utf8", timeout:120000}).trim();
 const name = "lendwise-check-" + randomUUID();
@@ -143,11 +145,33 @@ try {
     answer:closing.answer, memo:memo.answer, events:events.length};
   const recording=JSON.parse(await readFile("apps/web/src/app/demo/recording.json","utf8"));
   assert.deepEqual(report.workflow,recording,"Public replay must match the synthetic workflow");
+  // A deterministic double sends an unsupported amount. No external model is required by CI.
+  const invalidModel=createServer((req,res)=>{
+    req.resume();
+    res.end(JSON.stringify({message:{content:"INR 99999999 requested. Approved."}}));
+  });
+  invalidModel.listen(0,"127.0.0.1");
+  await once(invalidModel,"listening");
+  const localUrl=process.env.OLLAMA_BASE_URL;
+  try {
+    process.env.OLLAMA_BASE_URL="http://127.0.0.1:"+invalidModel.address().port;
+    process.env.AGENT_MODE="ollama";
+    const fallback=await scenario("unsupported-model-amount",a,"What is the requested amount and status?",[summary],
+      [/Verified case record/,/48,00,000/,/needs review/]);
+    assert.match(fallback.model,/case record fallback/);
+  } finally {
+    process.env.AGENT_MODE="tools";
+    process.env.OLLAMA_BASE_URL=localUrl;
+    invalidModel.close();
+  }
   if (modelRun) {
     process.env.AGENT_MODE="ollama";
     try {
-      await scenario("local-qwen",a,"What is the requested amount and current case status? State the whole INR amount and exact status.",[summary],
+      const result=await scenario("local-qwen",a,"What is the requested amount and current case status? State the whole INR amount and exact status.",[summary],
         [/4,?8,?00,?000/,/needs[ _]review/i]);
+      assert.match(result.model,/^qwen3:4b/);
+      report.responsePath=result.model;
+      console.log("Response path",result.model);
     } finally {process.env.AGENT_MODE="tools";}
   }
   // Simulate conflicting extracted evidence in this throwaway database only.

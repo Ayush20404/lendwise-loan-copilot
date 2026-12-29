@@ -179,7 +179,7 @@ function conciseModelAnswer(content: string): string | null {
 
 export async function runReviewAgent(caseId: string, question: string) {
   const toolsOnly = process.env.AGENT_MODE === "tools";
-  const model = toolsOnly ? "Evidence tools only" : configuredModel();
+  let model = "Evidence tools only";
   const messages: OllamaMessage[] = [
     { role: "system", content: systemInstructions },
     { role: "user", content: question }
@@ -270,6 +270,7 @@ export async function runReviewAgent(caseId: string, question: string) {
     return createAgentReviewRun({ id: randomUUID(), caseId, model, question, answer, toolCalls, sources: [...sources.values()] });
   }
 
+  model = configuredModel();
   for (let round = 0; round <= maximumToolCalls; round += 1) {
     const completion = await requestModel(messages);
     const assistantMessage = completion.message;
@@ -310,12 +311,28 @@ export async function runReviewAgent(caseId: string, question: string) {
   }
   // Reject financial figures absent from the returned evidence and invented page references.
   const facts = JSON.stringify(toolCalls.map(c => c.result)).replaceAll(",", "");
-  const numbers = answer.replaceAll(",", "").match(/\b\d+(?:\.\d+)?\b/g) ?? [];
+  const numbers: string[] = answer.replaceAll(",", "").match(/\b\d+(?:\.\d+)?\b/g) ?? [];
   const amounts = new Set(facts.match(/\b\d+(?:\.\d+)?\b/g) ?? []);
   const unsupported = numbers.some(n => !amounts.has(n));
   const uncited = requiredTool.name === "search_case_evidence" && ![...sources.values()].some(s =>
     answer.includes(s.fileName) && new RegExp("\\bpage\\s+" + s.pageNumber + "\\b", "i").test(answer));
   if (unsupported || uncited || /\b(approved|declined|rejected|creditworthy|eligible)\b/i.test(answer)) answer = "";
+  // Use the structured record when generation omits or misstates specifically requested fields.
+  if (requiredTool.name === "get_case_summary") {
+    const { loanCase } = requiredToolResult as {
+      loanCase: { businessName: string; requestedAmountInr: number; status: string };
+    };
+    const asksAmount = /\b(amount|requested sum)\b/i.test(question);
+    const asksStatus = /\bstatus\b/i.test(question);
+    const status = loanCase.status.replaceAll("_", " ");
+    if ((asksAmount || asksStatus) && (!answer ||
+        (asksAmount && !numbers.includes(String(loanCase.requestedAmountInr))) ||
+        (asksStatus && !answer.toLowerCase().replaceAll("_", " ").includes(status)))) {
+      model += " (case record fallback)";
+      answer = "Verified case record for " + loanCase.businessName + " · INR " +
+        loanCase.requestedAmountInr.toLocaleString("en-IN") + " requested · " + status + ".";
+    }
+  }
   if (!answer) {
     answer = evidenceFallbackAnswer(question, toolCalls)
       ?? "I couldn’t form a grounded answer from the available case evidence. Please inspect the documents and policy checks directly.";
