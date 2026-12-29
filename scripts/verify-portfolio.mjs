@@ -21,8 +21,9 @@ assert.equal(ready.status, "ready");
 assert.match(ready.release, /^[a-f0-9]{40}$/);
 if (revision) assert.equal(ready.release, revision);
 assert.equal((await (await check("/api/auth/config", 200)).json()).authMode, "oidc");
-await check("/login", 200);
-for (const [path, status] of [["/", 307], ["/api/auth/oidc/callback", 303]]) {
+assert.match(await (await check("/login", 200)).text(), /href="\/demo"/);
+assert.match(await (await check("/demo", 200)).text(), /From loan request to review memo/);
+for (const [path, status] of [["/operations", 307], ["/", 307], ["/api/auth/oidc/callback", 303]]) {
   const target = new URL((await check(path, status)).headers.get("location"), base);
   assert.ok(target.origin === base && target.pathname === "/login");
 }

@@ -1,4 +1,5 @@
 import Fastify from "fastify";
+import { observe, snapshot } from "./operations.js";
 import multipart from "@fastify/multipart";
 import rateLimit from "@fastify/rate-limit";
 import { createWriteStream } from "node:fs";
@@ -46,9 +47,16 @@ import {
   type StoredCaseDocument
 } from "./loan-cases/repository.js";
 
-const app = Fastify({ logger: {
-  serializers: { req: request => ({ method: request.method, path: request.url.split("?")[0] }) }
+export const app = Fastify({ logger: process.env.NODE_ENV === "test" ? false : {
+  serializers: { req: request => ({ method: request.method, route: request.routeOptions?.url }) }
 } });
+app.addHook("onResponse", async (request, reply) => {
+  observe(request.routeOptions.url ?? "", reply.statusCode, reply.elapsedTime);
+  if (reply.statusCode >= 500 || reply.elapsedTime >= 5000) {
+    request.log.warn({ route: request.routeOptions.url, status: reply.statusCode,
+      latencyMs: Math.round(reply.elapsedTime) }, "Service attention required");
+  }
+});
 assertAuthenticationConfiguration();
 const maximumFileSize = 10 * 1024 * 1024;
 const executeFile = promisify(execFile);
@@ -166,6 +174,11 @@ app.post<{ Body: { username?: unknown; password?: unknown } }>(
 );
 
 app.get("/api/v1/auth/session", async (request) => ({ data: { user: request.sessionUser } }));
+
+app.get("/api/v1/operations", async (_request, reply) => {
+  reply.header("Cache-Control", "no-store");
+  return { data: snapshot() };
+});
 
 app.addHook("onClose", async () => pool.end());
 

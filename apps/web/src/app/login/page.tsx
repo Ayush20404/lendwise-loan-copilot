@@ -52,9 +52,9 @@ export default function LoginPage() {
     <main className="login-shell">
       <section className="login-card">
         <div className="login-brand"><span className="brand-mark">L</span><strong>Lendwise</strong></div>
-        <div className="eyebrow">{mode === "oidc" ? "ORGANIZATION SIGN-IN" : "SECURE LOCAL DEMO"}</div>
+        <div className="eyebrow">{mode === "oidc" ? "ORGANIZATION SIGN-IN" : mode ? "SECURE LOCAL DEMO" : "LOAN OPERATIONS"}</div>
         <h1>Sign in to Loan Operations</h1>
-        <p>{mode === "oidc" ? "Continue with your organization identity. Application roles are assigned by your administrator." : "Use the reviewer or auditor credentials configured in your local environment."}</p>
+        <p>{mode === "oidc" ? "Continue with your organization identity. Application roles are assigned by your administrator." : mode ? "Use the reviewer or auditor credentials configured in your local environment." : ""}</p>
         {mode === "oidc" ? (
           <div className="login-form">
             {error ? <p className="login-error" role="alert">{error}</p> : null}
@@ -68,7 +68,8 @@ export default function LoginPage() {
           {error ? <p className="login-error" role="alert">{error}</p> : null}
           <button className="primary-button login-submit" type="submit" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
         </form> : <p role="status">Loading sign-in options…</p>}
-        <small>{mode === "oidc" ? "Sign-in is handled by your configured OpenID Connect provider." : "Demo accounts use synthetic data. This local sign-in is not production identity management."}</small>
+        <a className="replay-link" href="/demo">Explore the synthetic case demo →</a>
+        <small>Anyone can view the demo. Workspace access requires an assigned role.</small>
       </section>
     </main>
   );

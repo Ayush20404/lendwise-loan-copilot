@@ -80,7 +80,13 @@ export const dynamic = "force-dynamic";
 
 export default async function Home() {
   const authorization = await serverSessionAuthorization();
-  const [{ cases, error }, { tasks, error: taskError }] = await Promise.all([getLoanCases(authorization), getFollowUpTasks(authorization)]);
+  const api = process.env.LOAN_API_BASE_URL ?? "http://127.0.0.1:4000";
+  const [{ cases, error }, { tasks, error: taskError }, canCreate] = await Promise.all([
+    getLoanCases(authorization), getFollowUpTasks(authorization),
+    authorization && fetch(api + "/api/v1/auth/session", {
+      headers: { Authorization: authorization }, cache: "no-store"
+    }).then(async response => response.ok && (await response.json()).data.user.role === "reviewer").catch(() => false)
+  ]);
   const needsReview = cases.filter((item) => item.status === "needs_review").length;
   const missingDocuments = cases.filter((item) => item.status === "documents_missing").length;
 
@@ -91,8 +97,9 @@ export default async function Home() {
         <div className="brand-name">Lendwise<span>OPERATIONS</span></div>
         <nav aria-label="Main navigation">
           <a className="nav-link active" href="#cases">Loan cases</a>
-          <a className="nav-link" href="#policy">Policy library</a>
-          <a className="nav-link" href="#activity">Activity log</a>
+          <a className="nav-link" href="#follow-ups">Follow-ups</a>
+          <Link className="nav-link" href="/operations">API health</Link>
+          <Link className="nav-link" href="/demo">Demo replay</Link>
         </nav>
         <div className="sidebar-footer"><span className="status-dot" /> Demo environment</div>
       </aside>
@@ -100,13 +107,13 @@ export default async function Home() {
         <header className="topbar"><span>Workspace / Loan operations</span><AuthControls /></header>
         <div className="content">
           <div className="eyebrow">CASE MANAGEMENT</div>
-          <div className="heading-row"><div><h1>Loan applications</h1><p>Review application files and track what needs attention.</p></div><Link className="primary-button new-case-link" href="/cases/new">＋ New application</Link></div>
+          <div className="heading-row"><div><h1>Loan applications</h1><p>Review application files and track what needs attention.</p></div>{canCreate && <Link className="primary-button new-case-link" href="/cases/new">＋ New application</Link>}</div>
           <div className="metrics">
             <article><span>Open cases</span><strong>{cases.length}</strong><small>Across all review stages</small></article>
             <article><span>Need your review</span><strong>{needsReview}</strong><small>Evidence is ready to inspect</small></article>
             <article><span>Missing information</span><strong>{missingDocuments}</strong><small>Waiting on application details</small></article>
           </div>
-          <section className="follow-up-panel" aria-labelledby="follow-up-title">
+          <section id="follow-ups" className="follow-up-panel" aria-labelledby="follow-up-title">
             <div className="panel-heading"><div><h2 id="follow-up-title">Open follow-up queue</h2><p>Information requests and escalations across cases</p></div><span className="live-label"><span className="status-dot" /> {tasks.length} open task{tasks.length === 1 ? "" : "s"}</span></div>
             {taskError ? (
               <div className="empty-state error-state"><strong>Could not load follow-up tasks</strong><p>Refresh the dashboard after checking the API and database connection.</p></div>

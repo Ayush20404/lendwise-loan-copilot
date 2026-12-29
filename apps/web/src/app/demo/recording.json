@@ -1,0 +1,9 @@
+{
+  "before": "needs_information",
+  "after": "pass",
+  "extractedPages": 2,
+  "matchingPages": 2,
+  "answer": "The statement lists a closing balance of INR 1,694,000. Source: synthetic-business-bank-statement.pdf, page 1.",
+  "memo": "DRAFT • Human review required\nNorthstar Components Ltd requested INR 48,00,000.\nEvidence on file • 1 attachment(s).\nSaved sample policy check DEMO-SME-OPS-1.0 has overall status pass. Findings: Requested amount within sample review band: pass — The amount is at or below the fictional INR 50 lakh review band. This check does not assess repayment ability or eligibility. Supporting evidence attached: pass — 1 supporting document is attached. The check confirms intake only; it does not confirm document completeness or authenticity. Document text available for inspection: pass — Text was extracted from each attached PDF or image. OCR output may contain recognition errors; a reviewer must confirm the original source pages. These checks organize evidence for human review and are not lending decisions.\nCheck statement balances against synthetic-business-bank-statement.pdf, page 1 / synthetic-business-bank-statement.pdf, page 2.\nConfirm the business name, statement dates and completeness before recording a review note.",
+  "events": 3
+}

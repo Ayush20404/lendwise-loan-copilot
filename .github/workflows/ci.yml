@@ -43,6 +43,12 @@ jobs:
       - name: Build API and web application
         run: npm run build
 
+      - name: Exercise the synthetic workflow, agent and PostgreSQL restore
+        run: node scripts/portfolio-check.mjs
+
+      - name: Check runtime dependencies
+        run: npm audit --omit=dev --audit-level=high
+
       - name: Validate Docker Compose configuration
         run: docker compose config --quiet
 

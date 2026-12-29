@@ -81,6 +81,7 @@ export default function AgentReview({ caseId, canReview }: { caseId: string; can
       <div className="agent-boundary"><strong>Reviewer support only</strong><span>Answers must point to case evidence. The assistant cannot approve or decline a loan.</span></div>
       {canReview ? <form className="agent-form" onSubmit={askAgent}>
         <label htmlFor="agent-question">Your question</label>
+        <button className="sign-out-button" type="button" onClick={() => setQuestion("Draft a review memo")}>Use review memo prompt</button>
         <textarea id="agent-question" value={question} onChange={(event) => setQuestion(event.target.value)} minLength={2} maxLength={1200} required placeholder="For example: What does the bank statement say about the closing balance?" />
         <div className="agent-form-footer"><span>Use synthetic case data only</span><button className="primary-button agent-submit" disabled={busy}>{busy ? "Retrieving…" : "Ask assistant"}</button></div>
       </form> : <div className="activity-boundary"><strong>Read-only access</strong><span>Auditors can inspect prior assistant traces. Starting a new assistant run is a reviewer action.</span></div>}

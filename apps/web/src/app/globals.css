@@ -2,6 +2,7 @@
 
 :root { color-scheme: light; --ink: #182a34; --muted: #75838a; --line: #e7eceb; --teal: #0c6d66; --canvas: #f7f9f8; }
 * { box-sizing: border-box; }
+.replay-link { display:block; margin:24px 0 12px; font-weight:700; color:var(--teal); text-underline-offset:4px; }
 .new-case-card .activity-form input { width:100%; padding:12px; border:1px solid #c8dad7; border-radius:6px; color:var(--ink); font:inherit; }
 .new-case-card .activity-form { gap:12px; }
 .new-case-card .activity-form label { color:#385954; font-size:13px; }

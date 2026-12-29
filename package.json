@@ -14,6 +14,8 @@
     "build": "npm run build:api && npm run build:web",
     "build:api": "npm run build --workspace=@loan-copilot/api",
     "build:web": "npm run build --workspace=@loan-copilot/web",
+    "check:portfolio": "npm run build:api && node scripts/portfolio-check.mjs",
+    "verify:live": "node scripts/verify-portfolio.mjs",
     "eval:agent": "node scripts/evaluate-agent.mjs",
     "db:up": "docker compose up -d postgres",
     "db:down": "docker compose down",

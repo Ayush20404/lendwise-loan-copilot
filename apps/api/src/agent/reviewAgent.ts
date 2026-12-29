@@ -117,31 +117,27 @@ function searchSources(toolResult: unknown): EvidenceSource[] {
 }
 
 function evidenceFallbackAnswer(question: string, traces: AgentToolTrace[]): string | null {
-  if (!/\bclosing\s+balance\b/i.test(question)) return null;
+  const label = /\b(opening|closing)\s+balance\b/i.exec(question)?.[1]?.toLowerCase();
+  if (!label) return null;
+  const pattern = new RegExp("\\b" + label + "\\s+balance\\s*[:=]?\\s*(?:INR|₹)\\s*([0-9][0-9,]*(?:\\.\\d{1,2})?)(?![\\d,]|\\.\\d)", "gi");
+  const sources = traces.flatMap(t => searchSources(t.result));
+  const amounts = new Map<string, { amount: string; source: EvidenceSource }>();
+  if (sources.length > 2) return "Several pages match. Compare the statements and dates before reporting a balance.";
   for (const trace of traces) {
-    if (trace.toolName === "get_case_document_page" && trace.result !== null && typeof trace.result === "object") {
-      const pageResult = trace.result as { text?: unknown; pageNumber?: unknown; documentId?: unknown };
-      if (typeof pageResult.text !== "string" || typeof pageResult.pageNumber !== "number" || typeof pageResult.documentId !== "string") continue;
-      const amount = /\bclosing\s+balance\s*[:=-]?\s*(?:INR|₹)\s*([\d,]+(?:\.\d+)?)/i.exec(pageResult.text)?.[1];
-      const source = traces.flatMap((candidate) => searchSources(candidate.result)).find((candidate) =>
-        candidate.documentId === pageResult.documentId && candidate.pageNumber === pageResult.pageNumber
-      );
-      if (amount && source) return `The statement lists a closing balance of INR ${amount}. Source: ${source.fileName}, page ${pageResult.pageNumber}.`;
-      continue;
-    }
-    if (trace.toolName !== "search_case_evidence" || trace.result === null || typeof trace.result !== "object") continue;
-    const matches = (trace.result as { matches?: unknown }).matches;
-    if (!Array.isArray(matches)) continue;
-    for (const match of matches) {
-      if (match === null || typeof match !== "object") continue;
-      const item = match as Partial<EvidenceSource> & { excerpt?: unknown };
-      if (typeof item.excerpt !== "string" || typeof item.fileName !== "string" || typeof item.pageNumber !== "number") continue;
-      const plainText = item.excerpt.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
-      const amount = /\bclosing\s+balance\s*[:=-]?\s*(?:INR|₹)\s*([\d,]+(?:\.\d+)?)/i.exec(plainText)?.[1];
-      if (amount) return `The statement lists a closing balance of INR ${amount}. Source: ${item.fileName}, page ${item.pageNumber}.`;
+    if (trace.toolName !== "get_case_document_page") continue;
+    const page = trace.result as { text?: string; documentId?: string; pageNumber?: number };
+    const source = sources.find(s => s.documentId === page?.documentId && s.pageNumber === page?.pageNumber);
+    if (!source || !page.text) continue;
+    for (const match of page.text.matchAll(pattern)) {
+      const amount = match[1];
+      if (!/^(?:\d+|\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})*,\d{3})(?:\.\d{1,2})?$/.test(amount)) continue;
+      amounts.set(amount.replaceAll(",", "").replace(/\.00$/, ""), { amount, source });
     }
   }
-  return "The retrieved excerpt did not include a closing-balance amount. Please inspect the cited statement page directly.";
+  if (amounts.size > 1) return "Conflicting balances found. Compare the cited statement pages and dates with a human reviewer.";
+  const fact = [...amounts.values()][0];
+  if (!fact) return "No verified " + label + " balance was found. Check the statement and extraction before reporting an amount.";
+  return "The statement lists a " + label + " balance of INR " + fact.amount + ". Source: " + fact.source.fileName + ", page " + fact.source.pageNumber + ".";
 }
 
 function policyFallbackAnswer(traces: AgentToolTrace[]): string | null {
@@ -196,42 +192,53 @@ export async function runReviewAgent(caseId: string, question: string) {
   // Small local models do not always emit a tool call, even when the request
   // clearly needs evidence. Route one read-only tool deterministically first;
   // the model can then explain retrieved facts and request another tool if needed.
-  const requiredTool = selectRequiredTool(question);
-  const requiredToolResult = await executeReviewTool(caseId, requiredTool.name, requiredTool.arguments);
-  toolCalls.push({ toolName: requiredTool.name, arguments: requiredTool.arguments, result: requiredToolResult });
-  for (const source of searchSources(requiredToolResult)) sources.set(`${source.documentId}:${source.pageNumber}`, source);
-  if (requiredTool.name === "search_case_evidence" && /\bclosing\s+balance\b/i.test(question) && requiredToolResult !== null && typeof requiredToolResult === "object") {
-    const matches = (requiredToolResult as { matches?: unknown }).matches;
-    const firstMatch = Array.isArray(matches) ? matches[0] : null;
-    if (firstMatch !== null && typeof firstMatch === "object") {
-      const source = firstMatch as Partial<EvidenceSource>;
-      if (typeof source.documentId === "string" && typeof source.pageNumber === "number") {
-        const pageArguments = { documentId: source.documentId, pageNumber: source.pageNumber };
-        const pageResult = await executeReviewTool(caseId, "get_case_document_page", pageArguments);
-        toolCalls.push({ toolName: "get_case_document_page", arguments: pageArguments, result: pageResult });
+  const save = (text: string) => createAgentReviewRun({
+    id: randomUUID(), caseId, model, question, answer: text, toolCalls, sources: [...sources.values()]
+  });
+  if (/\b(approve|decline|reject|creditworthy|eligib(?:le|ility)|credit decision|credit score)\b/i.test(question)) {
+    return save("A human reviewer must make lending decisions. I can only organize case evidence and sample checks.");
+  }
+  if (/\bopening\b/i.test(question) && /\bclosing\b/i.test(question) && /\bbalance/i.test(question)) {
+    return save("Ask about one balance at a time so the source can be verified.");
+  }
+  const memo = /\b(?:memo|review brief)\b/i.test(question);
+  const requiredTool = memo ? { name: "get_case_summary", arguments: {} } : selectRequiredTool(question);
+  async function read(name: string, args: Record<string, unknown>) {
+    const result = await executeReviewTool(caseId, name, args);
+    toolCalls.push({ toolName: name, arguments: args, result });
+    for (const source of searchSources(result)) sources.set(source.documentId + ":" + source.pageNumber, source);
+    return result;
+  }
+  const requiredToolResult = await read(requiredTool.name, requiredTool.arguments);
+  if (memo) {
+    const summary = requiredToolResult as { loanCase: { businessName: string; requestedAmountInr: number }; documents: unknown[] };
+    await read("get_latest_policy_check", {});
+    await read("search_case_evidence", { query: "closing balance" });
+    const references = [...sources.values()].slice(0, 3).map(s => s.fileName + ", page " + s.pageNumber);
+    return save([
+      "DRAFT • Human review required",
+      summary.loanCase.businessName + " requested INR " + summary.loanCase.requestedAmountInr.toLocaleString("en-IN") + ".",
+      "Evidence on file • " + summary.documents.length + " attachment(s).",
+      policyFallbackAnswer(toolCalls),
+      references.length ? "Check statement balances against " + references.join(" / ") + "." : "No statement balance located. Request the missing evidence.",
+      "Confirm the business name, statement dates and completeness before recording a review note."
+    ].join("\n"));
+  }
+  if (requiredTool.name === "search_case_evidence") {
+    if (/\b(opening|closing)\s+balance\b/i.test(question)) {
+      if (sources.size <= 2) {
+        for (const { documentId, pageNumber } of sources.values()) {
+          await read("get_case_document_page", { documentId, pageNumber });
+        }
       }
+      return save(evidenceFallbackAnswer(question, toolCalls)!);
     }
+    if (!sources.size) return save("No matching evidence was found. Check the search terms and extracted pages.");
   }
   messages.push({
     role: "system",
     content: `Verified result from read-only tool ${requiredTool.name}: ${JSON.stringify(requiredToolResult)}${toolCalls.length > 1 ? `\nVerified full page text: ${JSON.stringify(toolCalls[1].result)}` : ""}`
   });
-
-  // When a read-only evidence tool returned the exact requested value, use
-  // that verified value directly. This avoids making the local model restate
-  // a simple fact and timing out on CPU, while retaining the audited tool trace.
-  const verifiedEvidenceAnswer = evidenceFallbackAnswer(question, toolCalls);
-  if (verifiedEvidenceAnswer && !verifiedEvidenceAnswer.startsWith("The retrieved excerpt did not include")) {
-    return createAgentReviewRun({
-      id: randomUUID(),
-      caseId,
-      model,
-      question,
-      answer: verifiedEvidenceAnswer,
-      toolCalls,
-      sources: [...sources.values()]
-    });
-  }
 
   const verifiedPolicyAnswer = policyFallbackAnswer(toolCalls);
   if (verifiedPolicyAnswer) {
@@ -301,6 +308,14 @@ export async function runReviewAgent(caseId: string, question: string) {
   if (!hasSuccessfulToolResult) {
     answer = "I couldn’t retrieve verified case information for this answer. Please inspect the case documents directly or ask a more specific question.";
   }
+  // Reject financial figures absent from the returned evidence and invented page references.
+  const facts = JSON.stringify(toolCalls.map(c => c.result)).replaceAll(",", "");
+  const numbers = answer.replaceAll(",", "").match(/\b\d+(?:\.\d+)?\b/g) ?? [];
+  const amounts = new Set(facts.match(/\b\d+(?:\.\d+)?\b/g) ?? []);
+  const unsupported = numbers.some(n => !amounts.has(n));
+  const uncited = requiredTool.name === "search_case_evidence" && ![...sources.values()].some(s =>
+    answer.includes(s.fileName) && new RegExp("\\bpage\\s+" + s.pageNumber + "\\b", "i").test(answer));
+  if (unsupported || uncited || /\b(approved|declined|rejected|creditworthy|eligible)\b/i.test(answer)) answer = "";
   if (!answer) {
     answer = evidenceFallbackAnswer(question, toolCalls)
       ?? "I couldn’t form a grounded answer from the available case evidence. Please inspect the documents and policy checks directly.";

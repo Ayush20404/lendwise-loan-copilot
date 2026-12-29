@@ -1,0 +1,26 @@
+.page {max-width:1040px;margin:auto;padding:28px clamp(16px,4vw,44px) 48px;}
+.page header,.page footer {display:flex;align-items:center;justify-content:space-between;gap:12px}
+.page header {border-bottom:1px solid #d2e1de;padding-bottom:24px;margin-bottom:clamp(28px,7vh,70px)}
+.page a,.page summary {color:var(--teal);font-weight:700;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.page header a:first-child {text-decoration:none}
+.page b {font:800 20px Manrope,sans-serif;color:var(--ink);margin-right:8px}
+.page h1 {font:800 clamp(30px,4vw,46px)/1.2 Manrope,sans-serif;letter-spacing:-1.2px;margin:10px 0}
+.page p {font-size:16px;line-height:1.65;color:#465d65;margin:10px 0 22px}
+.page nav {display:flex;flex-wrap:wrap;gap:6px;margin:32px 0 16px}
+.page button {cursor:pointer;font-size:14px;font-family:inherit;font-weight:700;border:none;background:#e5eeec;color:#335753;border-radius:8px;padding:13px 18px}
+.page nav button {flex:auto}
+.page button:hover {background:#d0e5e2}
+.page button[aria-current],.page footer button:last-child {background:var(--teal);color:white}
+.page section {border-radius:18px;overflow:hidden;background:white;display:grid;grid-template-columns:1.1fr 1fr;border:1px solid #dce7e5;min-height:322px}
+.page section>div,.page article {min-width:0;padding:clamp(22px,3.4vw,40px);overflow-wrap:anywhere}
+.page h2 {font:800 26px/1.25 Manrope,sans-serif;margin:16px 0}
+.page small {font-size:12px;font-weight:bold;letter-spacing:1px;text-transform:uppercase}
+.page code {color:#1b6c67;line-height:1.7}
+.page article {background:#103c3d;color:#effdfa}
+.page article p {color:#dbefed}
+.page article a,.page article summary,.page article small {color:#9be7d7}
+.page details {white-space:pre-line;line-height:1.65}
+.page strong {display:block;font:800 clamp(32px,4vw,46px) Manrope,sans-serif;margin:12px 0}
+.page footer {margin-top:16px}
+.page button:disabled {cursor:default;opacity:.5}
+@media(max-width:680px){.page section{grid-template-columns:1fr}.page button{padding:11px}.page nav{margin-top:20px}.page header{font-size:12px}}

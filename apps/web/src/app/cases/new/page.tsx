@@ -10,8 +10,8 @@ export default function NewCasePage() {
         <div className="brand-name">Lendwise<span>OPERATIONS</span></div>
         <nav aria-label="Main navigation">
           <Link className="nav-link active" href="/">Loan cases</Link>
-          <a className="nav-link" href="/#policy">Policy library</a>
-          <a className="nav-link" href="/#activity">Activity log</a>
+          <a className="nav-link" href="/#follow-ups">Follow-ups</a>
+          <a className="nav-link" href="/operations">API health</a>
         </nav>
         <div className="sidebar-footer"><span className="status-dot" /> Demo environment</div>
       </aside>

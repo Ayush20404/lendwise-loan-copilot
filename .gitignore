@@ -16,5 +16,6 @@ PROJECT_BRIEF.md
 *.tsbuildinfo
 docs/agent-evaluation-local.json
 backups/
+eval/last-run.json
 .DS_Store
 Thumbs.db
